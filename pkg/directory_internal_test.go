@@ -23,6 +23,34 @@ func Test_EnsureModulesShouldRunTerraformAlways(t *testing.T) {
 	assert.True(t, getInvoked)
 }
 
+func TestLoadTfFilesExcludePattern(t *testing.T) {
+	tests := []struct {
+		name     string
+		pattern  string
+		expected []string
+	}{
+		{name: "no pattern", expected: []string{"main.tf", "generated.tf"}},
+		{name: "matching pattern", pattern: "generated*.tf", expected: []string{"main.tf"}},
+		{name: "non-matching pattern", pattern: "other*.tf", expected: []string{"main.tf", "generated.tf"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fs := afero.NewMemMapFs()
+			require.NoError(t, fs.MkdirAll("/test", 0755))
+			require.NoError(t, afero.WriteFile(fs, "/test/main.tf", nil, 0644))
+			require.NoError(t, afero.WriteFile(fs, "/test/generated.tf", nil, 0644))
+			defer gostub.Stub(&Fs, fs).Reset()
+
+			d := newDirectory("/test", tt.pattern)
+			require.NoError(t, d.loadTfFiles())
+			assert.Len(t, d.tfFiles, len(tt.expected))
+			for _, name := range tt.expected {
+				assert.Contains(t, d.tfFiles, name)
+			}
+		})
+	}
+}
+
 func TestParseTerraformLockFile(t *testing.T) {
 	tests := []struct {
 		name        string

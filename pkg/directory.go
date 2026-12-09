@@ -44,7 +44,7 @@ type fileMode interface {
 
 type directory struct {
 	path             string
-	excludeGlob      glob.Glob
+	excludeGlob      *glob.Pattern
 	tfFiles          map[string]*HclFile
 	dirEntries       map[string]fileMode
 	providerVersions map[string]map[string]string
@@ -166,7 +166,7 @@ func (d *directory) ensureModules() error {
 }
 
 func newDirectory(path, excludePattern string) *directory {
-	var excludeGlob glob.Glob
+	var excludeGlob *glob.Pattern
 	if excludePattern != "" {
 		excludeGlob = glob.MustCompile(excludePattern)
 	}
